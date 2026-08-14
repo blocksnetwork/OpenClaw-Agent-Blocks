@@ -72,7 +72,7 @@ async function callGatewaySkill(
       'x-openclaw-session-key': `foundation-${skill}-${Date.now()}`,
     },
     body: JSON.stringify({
-      model: 'openclaw/default',
+      model: openClawModel(),
       messages: [{ role: 'user', content: command }],
       // Pillar 4.7: an ordered multi-step `steps[]` envelope (with threading
       // and per-step ids) does NOT fit in the old 500-token cap — it would
@@ -147,6 +147,15 @@ const DEFAULT_BRAIN_MAX_TOKENS = 1_500;
 export function brainMaxCompletionTokens(env: NodeJS.ProcessEnv = process.env): number {
   const raw = Number.parseInt(env.PA_BRAIN_MAX_TOKENS ?? '', 10);
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_BRAIN_MAX_TOKENS;
+}
+
+/** The gateway model the skill/brain calls run against. Defaults to the
+ *  gateway's `openclaw/default` alias (back-compat); set OPENCLAW_MODEL to pin
+ *  a specific, cheaper model the gateway supports (e.g. `gpt-4o-mini`) so cost
+ *  is controllable from env without a code change. */
+export function openClawModel(env: NodeJS.ProcessEnv = process.env): string {
+  const raw = (env.OPENCLAW_MODEL ?? '').trim();
+  return raw || 'openclaw/default';
 }
 
 /** Upper bound on the restated SKILL.md body (chars). Generous enough that
